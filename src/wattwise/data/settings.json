@@ -1,0 +1,32 @@
+{
+  "facility_name": "WattWise Innovation Campus",
+  "facility_type": "Commercial Office & Lab Complex",
+  "floor_area_sqft": 48500,
+  "operating_hours_start": 8,
+  "operating_hours_end": 19,
+  "currency": "INR",
+  "tariff_per_kwh": 8.5,
+  "co2_kg_per_kwh": 0.71,
+  "monthly_budget_kwh": 32000,
+  "anomaly": {
+    "sensitivity": 0.72,
+    "warning_pct_threshold": 20.0,
+    "critical_pct_threshold": 42.0,
+    "z_score_warning": 2.1,
+    "z_score_critical": 3.2
+  },
+  "notifications": {
+    "email_enabled": true,
+    "email_recipient": "facilities@wattwise.io",
+    "sound_enabled": false,
+    "critical_only_popup": false
+  },
+  "smart_meter": {
+    "mode": "simulated",
+    "poll_interval_sec": 3,
+    "endpoint_url": "https://meters.example.com/api/v1/readings",
+    "mqtt_broker": "mqtt://broker.example.com:1883",
+    "mqtt_topic": "wattwise/building-a/power",
+    "device_id": "WW-METER-MAIN-01"
+  }
+}

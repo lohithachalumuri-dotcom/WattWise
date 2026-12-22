@@ -1,0 +1,6 @@
+{
+  "name": "WattWise",
+  "description": "Browser-only AI-Powered Energy Anomaly Detection System ported directly from Flask/NumPy to pure TypeScript with localStorage persistence and Chart.js visualizations.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

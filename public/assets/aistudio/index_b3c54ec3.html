@@ -1,0 +1,804 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WattWise — AI-Powered Energy Anomaly Detection</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 36 36'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='36' y2='36' gradientUnits='userSpaceOnUse'%3E%3Cstop stop-color='%238B5CF6'/%3E%3Cstop offset='1' stop-color='%233B82F6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='36' height='36' rx='10' fill='url(%23g)'/%3E%3Cpath d='M20.5 6L10.5 20H17.5L15.5 30L25.5 16H18.5L20.5 6Z' fill='white'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}" />
+  <!-- Bundled locally for 100% offline hackathon demos -->
+  <script src="{{ url_for('static', filename='vendor/chart.umd.min.js') }}"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary Navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <defs>
+              <linearGradient id="wwGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+                <stop stop-color="#8B5CF6" />
+                <stop offset="1" stop-color="#3B82F6" />
+              </linearGradient>
+            </defs>
+            <rect width="36" height="36" rx="10" fill="url(#wwGrad)" />
+            <path d="M20.5 6L10.5 20H17.5L15.5 30L25.5 16H18.5L20.5 6Z" fill="white" stroke="white" stroke-width="0.6" stroke-linejoin="round" />
+          </svg>
+        </div>
+        <div class="brand-text">
+          <span class="brand-name">WattWise</span>
+          <span class="brand-tag">AI Energy Suite</span>
+        </div>
+        <button class="sidebar-close" id="sidebarClose" aria-label="Close navigation">&times;</button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <div class="nav-label">Menu</div>
+        <button class="nav-item active" data-section="dashboard">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="3" width="7" height="7" rx="1.8"/><rect x="14" y="14" width="7" height="7" rx="1.8"/><rect x="3" y="14" width="7" height="7" rx="1.8"/></svg>
+          <span>Dashboard</span>
+        </button>
+        <button class="nav-item" data-section="monitoring">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          <span>Energy Monitoring</span>
+        </button>
+        <button class="nav-item" data-section="anomaly">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
+          <span>Anomaly Detection</span>
+        </button>
+        <button class="nav-item" data-section="alerts">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+          <span>Alerts</span>
+          <span class="nav-badge" id="navAlertBadge">0</span>
+        </button>
+        <button class="nav-item" data-section="recommendations">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.74V17a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1v-2.26A7 7 0 0 0 12 2z"/></svg>
+          <span>AI Recommendations</span>
+        </button>
+        <div class="nav-label nav-label-spaced">Insights &amp; System</div>
+        <button class="nav-item" data-section="reports">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          <span>Reports</span>
+        </button>
+        <button class="nav-item" data-section="settings">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          <span>Settings</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="meter-pill">
+          <div class="meter-pill-top">
+            <span class="pulse-dot online" id="sidebarMeterDot"></span>
+            <span id="sidebarMeterMode">Simulated Meter</span>
+          </div>
+          <div class="meter-pill-sub" id="sidebarMeterId">WW-METER-MAIN-01 • 5 Zones</div>
+        </div>
+        <div class="sidebar-ai-tag">
+          <span>Ensemble AI</span>
+          <strong>IsoForest + MAD</strong>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-area">
+      <!-- Top Header Bar -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">WattWise Innovation Campus • Real-time energy intelligence</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <button class="btn-live" id="liveToggleBtn" title="Toggle 3-second simulated meter stream">
+            <span class="live-dot" id="liveDot"></span>
+            <span id="liveToggleText">Live Stream</span>
+          </button>
+
+          <div class="dropdown-wrap">
+            <button class="btn btn-primary" id="injectMenuBtn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>Inject Anomaly</span>
+            </button>
+            <div class="dropdown-menu" id="injectDropdown">
+              <div class="dropdown-header">Live Demo Spike Simulator</div>
+              <button class="dropdown-item" data-scenario="hvac_surge">
+                <strong>HVAC Chiller Surge</strong>
+                <span>Compressor spike above cooling curve</span>
+              </button>
+              <button class="dropdown-item" data-scenario="after_hours_lighting">
+                <strong>After-Hours Lighting Spike</strong>
+                <span>Vacant floors left illuminated</span>
+              </button>
+              <button class="dropdown-item" data-scenario="server_cooling_fault">
+                <strong>Server Room Cooling Fault</strong>
+                <span>CRAC thermal spike &amp; rack surge</span>
+              </button>
+              <button class="dropdown-item" data-scenario="lab_equipment_overload">
+                <strong>Lab Equipment Overload</strong>
+                <span>Unscheduled heavy machinery draw</span>
+              </button>
+              <button class="dropdown-item" data-scenario="standby_leak">
+                <strong>Standby / Phantom Drain</strong>
+                <span>Abnormal plug-load surge</span>
+              </button>
+              <div class="dropdown-divider"></div>
+              <button class="dropdown-item" data-scenario="random">
+                <strong>Random Realistic Anomaly</strong>
+                <span>Let the simulator choose</span>
+              </button>
+            </div>
+          </div>
+
+          <button class="icon-btn notif-btn" id="notifBellBtn" title="View active alerts" aria-label="Notifications">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+            <span class="notif-count" id="topbarAlertCount">0</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Main Scrollable Content -->
+      <main class="content" id="contentScroll">
+
+        <!-- 1. DASHBOARD VIEW -->
+        <section class="view active" id="view-dashboard">
+          <!-- Status Banner -->
+          <div class="status-banner normal" id="dashboardStatusBanner">
+            <div class="status-banner-left">
+              <div class="status-banner-icon" id="statusBannerIcon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg>
+              </div>
+              <div>
+                <div class="status-banner-title">
+                  <span>Facility AI Status:</span>
+                  <span class="status-pill" id="bannerStatusPill">Normal</span>
+                </div>
+                <p class="status-banner-desc" id="bannerStatusDesc">Loading AI energy telemetry...</p>
+              </div>
+            </div>
+            <div class="status-banner-meta">
+              <div><small>Power Factor</small><strong id="metaPF">—</strong></div>
+              <div><small>Voltage</small><strong id="metaVolt">—</strong></div>
+              <div><small>Ambient</small><strong id="metaTemp">—</strong></div>
+              <div><small>Occupancy</small><strong id="metaOcc">—</strong></div>
+            </div>
+          </div>
+
+          <!-- KPI Cards Row -->
+          <div class="kpi-grid kpi-grid-6">
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Current Power</span>
+                <div class="kpi-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+              </div>
+              <div class="kpi-value" id="kpiCurrentKwh">— <span class="unit">kWh</span></div>
+              <div class="kpi-foot"><span class="delta neutral" id="kpiCurrentDelta">vs baseline</span><span id="kpiCurrentTime">—</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Total Energy (30d)</span>
+                <div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg></div>
+              </div>
+              <div class="kpi-value" id="kpiTotalKwh">— <span class="unit">kWh</span></div>
+              <div class="kpi-foot"><span class="delta neutral" id="kpiAvgDaily">Avg —/day</span><span id="kpiBudgetPct">—</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Est. Electricity Cost</span>
+                <div class="kpi-icon indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></div>
+              </div>
+              <div class="kpi-value" id="kpiEstCost">—</div>
+              <div class="kpi-foot"><span class="delta neutral" id="kpiTariffLabel">Tariff —/kWh</span><span>30-day cycle</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Energy Wastage</span>
+                <div class="kpi-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></div>
+              </div>
+              <div class="kpi-value" id="kpiWastagePct">—<span class="unit">%</span></div>
+              <div class="kpi-foot"><span class="delta down" id="kpiExcessKwh">— kWh excess</span><span id="kpiExcessCost">—</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Anomalies Detected</span>
+                <div class="kpi-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div>
+              </div>
+              <div class="kpi-value" id="kpiAnomalyCount">—</div>
+              <div class="kpi-foot"><span class="delta down" id="kpiCritCount">— critical</span><span id="kpiWarnCount">— warning</span></div>
+            </div>
+            <div class="kpi-card highlight-card">
+              <div class="kpi-head">
+                <span class="kpi-label">Est. Monthly Savings</span>
+                <div class="kpi-icon white"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg></div>
+              </div>
+              <div class="kpi-value" id="kpiSavingsCost">—</div>
+              <div class="kpi-foot"><span class="delta-light" id="kpiSavingsKwh">— kWh/mo</span><span id="kpiSavingsCo2">— kg CO₂</span></div>
+            </div>
+          </div>
+
+          <!-- Charts Grid -->
+          <div class="grid-main-2">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Energy Consumption vs AI Baseline</h2>
+                  <p class="card-sub" id="dashChartSubtitle">Last 24 hours • Red/amber dots indicate detected anomalies</p>
+                </div>
+                <div class="segmented" id="dashPeriodTabs">
+                  <button class="seg-btn active" data-period="24h">24h</button>
+                  <button class="seg-btn" data-period="daily">Daily</button>
+                  <button class="seg-btn" data-period="weekly">Weekly</button>
+                  <button class="seg-btn" data-period="monthly">Monthly</button>
+                </div>
+              </div>
+              <div class="chart-wrap tall">
+                <canvas id="dashMainChart"></canvas>
+              </div>
+            </div>
+
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Consumption by Zone</h2>
+                  <p class="card-sub">30-day sub-metering distribution</p>
+                </div>
+              </div>
+              <div class="chart-wrap medium">
+                <canvas id="dashZoneChart"></canvas>
+              </div>
+              <div class="zone-legend" id="dashZoneLegend"></div>
+            </div>
+          </div>
+
+          <!-- Bottom Row: Alerts + AI Recommendations -->
+          <div class="grid-main-2 even">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Recent Anomaly Alerts</h2>
+                  <p class="card-sub">Real-time spikes flagged by WattWise AI</p>
+                </div>
+                <button class="link-btn" data-goto="alerts">View all alerts &rarr;</button>
+              </div>
+              <div class="alert-mini-list" id="dashRecentAlerts"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Top AI Recommendations</h2>
+                  <p class="card-sub">Highest-impact actions to cut wastage</p>
+                </div>
+                <button class="link-btn" data-goto="recommendations">All recommendations &rarr;</button>
+              </div>
+              <div class="rec-mini-list" id="dashTopRecs"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 2. ENERGY MONITORING VIEW -->
+        <section class="view" id="view-monitoring">
+          <div class="kpi-grid kpi-grid-4">
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Live Meter Draw</span><div class="kpi-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div></div>
+              <div class="kpi-value" id="monLiveKwh">— <span class="unit">kWh/hr</span></div>
+              <div class="kpi-foot"><span class="delta neutral" id="monLiveStatus">Normal</span><span id="monMeterSource">Simulated</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Today vs Expected</span><div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg></div></div>
+              <div class="kpi-value" id="monTodayKwh">— <span class="unit">kWh</span></div>
+              <div class="kpi-foot"><span class="delta neutral" id="monTodayDelta">—</span><span id="monTodayExp">Exp: —</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Weekday Avg</span><div class="kpi-icon indigo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg></div></div>
+              <div class="kpi-value" id="monWeekdayAvg">— <span class="unit">kWh/hr</span></div>
+              <div class="kpi-foot"><span class="delta neutral" id="monWeekendAvg">Weekend: —</span><span>Baseline load</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Peak Recorded</span><div class="kpi-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"/><polyline points="17 6 23 6 23 12"/></svg></div></div>
+              <div class="kpi-value" id="monPeakKwh">— <span class="unit">kWh</span></div>
+              <div class="kpi-foot"><span class="delta down" id="monPeakTime">—</span><span id="monLowKwh">Low: —</span></div>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="monChartTitle">Hourly Consumption (Last 24 Hours)</h2>
+                <p class="card-sub">Current usage compared with historical expected curve &amp; normal threshold band</p>
+              </div>
+              <div class="header-controls">
+                <div class="segmented" id="monPeriodTabs">
+                  <button class="seg-btn active" data-period="24h">24h</button>
+                  <button class="seg-btn" data-period="daily">Daily (7d)</button>
+                  <button class="seg-btn" data-period="weekly">Weekly (4w)</button>
+                  <button class="seg-btn" data-period="monthly">Monthly (30d)</button>
+                </div>
+              </div>
+            </div>
+            <div class="chart-wrap tall">
+              <canvas id="monComparisonChart"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-main-2 even">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Stacked Sub-Meter Load by Zone</h2>
+                  <p class="card-sub">Breakdown across HVAC, Lighting, Servers, Plugs &amp; Lab</p>
+                </div>
+              </div>
+              <div class="chart-wrap medium">
+                <canvas id="monZoneStackChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Weekday vs Weekend Hourly Profile</h2>
+                  <p class="card-sub">Expected baseline curve learned from smart meter history</p>
+                </div>
+              </div>
+              <div class="chart-wrap medium">
+                <canvas id="monProfileChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Detailed Meter Readings Log</h2>
+                <p class="card-sub" id="monTableCount">Showing recent smart meter readings</p>
+              </div>
+              <div class="table-toolbar">
+                <input type="search" id="monSearch" class="input" placeholder="Search ID, zone, reason..." />
+                <select id="monZoneFilter" class="select">
+                  <option value="all">All Zones</option>
+                  <option value="HVAC & Cooling">HVAC &amp; Cooling</option>
+                  <option value="Lighting">Lighting</option>
+                  <option value="Servers & IT">Servers &amp; IT</option>
+                  <option value="Elevators & Plugs">Elevators &amp; Plugs</option>
+                  <option value="Lab & Equipment">Lab &amp; Equipment</option>
+                </select>
+                <select id="monStatusFilter" class="select">
+                  <option value="all">All Status</option>
+                  <option value="Normal">Normal</option>
+                  <option value="Warning">Warning</option>
+                  <option value="Critical">Critical</option>
+                </select>
+                <a href="/api/reports/export.csv" class="btn btn-secondary btn-sm">Export CSV</a>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>ID</th>
+                    <th>Timestamp</th>
+                    <th>Actual (kWh)</th>
+                    <th>Expected</th>
+                    <th>Deviation</th>
+                    <th>Primary Zone</th>
+                    <th>PF / Temp</th>
+                    <th>Status</th>
+                  </tr>
+                </thead>
+                <tbody id="monReadingsBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- 3. ANOMALY DETECTION VIEW -->
+        <section class="view" id="view-anomaly">
+          <!-- AI Engine Banner -->
+          <div class="card ai-engine-banner">
+            <div class="ai-engine-info">
+              <div class="ai-chip">AI MODEL ACTIVE</div>
+              <h2 id="aiModelName">WattWise Hybrid Ensemble v2.1</h2>
+              <p>Combines <strong>Pure-NumPy Isolation Forest (64 trees)</strong>, <strong>Seasonal Median + MAD Modified Z-Score</strong>, and <strong>IQR Upper Fence</strong> outlier scoring across 7 engineered energy features.</p>
+              <div class="ai-thresholds" id="aiThresholdsRow"></div>
+            </div>
+            <div class="ai-sensitivity-box">
+              <div class="sens-head">
+                <label for="sensitivitySlider">Detection Sensitivity</label>
+                <strong id="sensitivityValue">72%</strong>
+              </div>
+              <input type="range" id="sensitivitySlider" min="30" max="100" step="2" value="72" />
+              <div class="sens-labels">
+                <span>Conservative</span>
+                <span>Balanced</span>
+                <span>High</span>
+              </div>
+              <button class="btn btn-primary btn-sm full-width" id="applySensitivityBtn">Re-Run AI Scan</button>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-4">
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Total Anomalies</span><div class="kpi-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div></div>
+              <div class="kpi-value" id="anomTotal">—</div>
+              <div class="kpi-foot"><span class="delta neutral" id="anomRate">—% of readings</span><span id="anomSamples">— pts</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Critical Spikes</span><div class="kpi-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div></div>
+              <div class="kpi-value text-danger" id="anomCritical">—</div>
+              <div class="kpi-foot"><span class="delta down">Immediate action</span><span>High severity</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Warning Events</span><div class="kpi-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/></svg></div></div>
+              <div class="kpi-value text-warning" id="anomWarning">—</div>
+              <div class="kpi-foot"><span class="delta neutral">Monitor closely</span><span>Medium severity</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Excess Wastage</span><div class="kpi-icon blue"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div></div>
+              <div class="kpi-value" id="anomExcessKwh">— <span class="unit">kWh</span></div>
+              <div class="kpi-foot"><span class="delta down" id="anomWastagePct">—% wastage</span><span>Above baseline</span></div>
+            </div>
+          </div>
+
+          <div class="card chart-card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Anomaly Detection Timeline</h2>
+                <p class="card-sub">Shaded normal envelope vs actual load — Critical (red) and Warning (amber) spikes highlighted</p>
+              </div>
+              <div class="segmented" id="anomWindowTabs">
+                <button class="seg-btn" data-hours="48">48h</button>
+                <button class="seg-btn active" data-hours="168">7d</button>
+                <button class="seg-btn" data-hours="720">30d</button>
+              </div>
+            </div>
+            <div class="chart-wrap tall">
+              <canvas id="anomTimelineChart"></canvas>
+            </div>
+          </div>
+
+          <div class="grid-main-2 even">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">AI Anomaly Score Distribution</h2>
+                  <p class="card-sub">Frequency of ensemble scores (0–100) across all readings</p>
+                </div>
+              </div>
+              <div class="chart-wrap medium">
+                <canvas id="anomDistChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Anomalies by Building Zone</h2>
+                  <p class="card-sub">Excess kWh attributed to each sub-meter</p>
+                </div>
+              </div>
+              <div class="chart-wrap medium">
+                <canvas id="anomZoneChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Detected Anomalies &amp; Root-Cause Diagnostics</h2>
+                <p class="card-sub">Explainable AI breakdown with Z-Score, Isolation Score, and possible reason</p>
+              </div>
+              <div class="table-toolbar">
+                <select id="anomStatusFilter" class="select">
+                  <option value="all">All Severities</option>
+                  <option value="Critical">Critical Only</option>
+                  <option value="Warning">Warning Only</option>
+                </select>
+                <select id="anomZoneFilter" class="select">
+                  <option value="all">All Zones</option>
+                  <option value="HVAC & Cooling">HVAC &amp; Cooling</option>
+                  <option value="Lighting">Lighting</option>
+                  <option value="Servers & IT">Servers &amp; IT</option>
+                  <option value="Elevators & Plugs">Elevators &amp; Plugs</option>
+                  <option value="Lab & Equipment">Lab &amp; Equipment</option>
+                </select>
+              </div>
+            </div>
+            <div class="diagnostics-grid" id="anomDiagnosticsList"></div>
+          </div>
+        </section>
+
+        <!-- 4. ALERTS VIEW -->
+        <section class="view" id="view-alerts">
+          <div class="kpi-grid kpi-grid-4">
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Active Alerts</span><div class="kpi-icon purple"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/></svg></div></div>
+              <div class="kpi-value" id="alertStatActive">—</div>
+              <div class="kpi-foot"><span class="delta down" id="alertStatActiveCrit">— critical active</span><span>Needs review</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Critical Total</span><div class="kpi-icon red"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg></div></div>
+              <div class="kpi-value text-danger" id="alertStatCrit">—</div>
+              <div class="kpi-foot"><span class="delta down">Priority 1</span><span>Highlighted below</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Warning Total</span><div class="kpi-icon amber"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/></svg></div></div>
+              <div class="kpi-value text-warning" id="alertStatWarn">—</div>
+              <div class="kpi-foot"><span class="delta neutral">Priority 2</span><span>Monitor trend</span></div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-head"><span class="kpi-label">Resolved</span><div class="kpi-icon green"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div></div>
+              <div class="kpi-value text-success" id="alertStatResolved">—</div>
+              <div class="kpi-foot"><span class="delta up" id="alertStatAck">— acknowledged</span><span>Audit logged</span></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Smart Alerts &amp; Incident Queue</h2>
+                <p class="card-sub">Critical spikes are highlighted for immediate facility manager response</p>
+              </div>
+              <div class="table-toolbar">
+                <div class="segmented" id="alertFilterTabs">
+                  <button class="seg-btn active" data-filter="all">All</button>
+                  <button class="seg-btn" data-filter="Active">Active</button>
+                  <button class="seg-btn" data-filter="Critical">Critical</button>
+                  <button class="seg-btn" data-filter="Warning">Warning</button>
+                  <button class="seg-btn" data-filter="Resolved">Resolved</button>
+                </div>
+                <button class="btn btn-secondary btn-sm" id="bulkAckBtn">Acknowledge All Active</button>
+              </div>
+            </div>
+            <div class="alerts-list" id="alertsFullList"></div>
+          </div>
+        </section>
+
+        <!-- 5. AI RECOMMENDATIONS VIEW -->
+        <section class="view" id="view-recommendations">
+          <div class="savings-hero">
+            <div>
+              <div class="ai-chip light">QUANTIFIED AI ACTION PLAN</div>
+              <h2>Estimated Monthly Savings Potential: <span id="recPotentialCost">—</span></h2>
+              <p>Based on <strong id="recAnomalyBasis">—</strong> detected anomalies and 30-day sub-meter analytics. Toggle actions below as implemented to track realized savings.</p>
+            </div>
+            <div class="savings-hero-stats">
+              <div><small>Energy Potential</small><strong id="recPotentialKwh">— kWh</strong></div>
+              <div><small>CO₂ Offset</small><strong id="recPotentialCo2">— kg</strong></div>
+              <div><small>Realized Savings</small><strong id="recRealizedCost">—</strong></div>
+              <div><small>Implemented</small><strong id="recImplCount">0 / 6</strong></div>
+            </div>
+          </div>
+
+          <div class="filter-bar">
+            <div class="chip-group" id="recCategoryTabs">
+              <button class="chip active" data-cat="All">All Categories</button>
+              <button class="chip" data-cat="HVAC & Cooling">HVAC &amp; Cooling</button>
+              <button class="chip" data-cat="Lighting">Lighting</button>
+              <button class="chip" data-cat="IT & Servers">IT &amp; Servers</button>
+              <button class="chip" data-cat="Off-Hours Scheduling">Off-Hours Scheduling</button>
+              <button class="chip" data-cat="Equipment & Plug Loads">Equipment &amp; Plug Loads</button>
+            </div>
+          </div>
+
+          <div class="recs-grid" id="recsFullGrid"></div>
+        </section>
+
+        <!-- 6. REPORTS VIEW -->
+        <section class="view" id="view-reports">
+          <div class="card report-toolbar-card no-print">
+            <div>
+              <h2 class="card-title">Executive Energy Analytics &amp; Audit Reports</h2>
+              <p class="card-sub">Generated <span id="repGeneratedAt">—</span> • <span id="repFacilityMeta">—</span></p>
+            </div>
+            <div class="btn-row">
+              <a href="/api/reports/export.csv" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                <span>Download CSV</span>
+              </a>
+              <a href="/api/reports/export.json" class="btn btn-secondary">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                <span>Export JSON</span>
+              </a>
+              <button class="btn btn-primary" id="printReportBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="16" height="16"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+                <span>Print / Save PDF</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="kpi-grid kpi-grid-6">
+            <div class="kpi-card"><span class="kpi-label">Total Energy</span><div class="kpi-value" id="repTotalKwh">—</div><div class="kpi-foot"><span id="repIntensity">— kWh/sq.ft</span></div></div>
+            <div class="kpi-card"><span class="kpi-label">Avg Daily Usage</span><div class="kpi-value" id="repAvgDaily">—</div><div class="kpi-foot"><span id="repDays">30 days</span></div></div>
+            <div class="kpi-card"><span class="kpi-label">Estimated Cost</span><div class="kpi-value" id="repCost">—</div><div class="kpi-foot"><span id="repCo2">— kg CO₂</span></div></div>
+            <div class="kpi-card"><span class="kpi-label">Wastage %</span><div class="kpi-value text-warning" id="repWastage">—</div><div class="kpi-foot"><span id="repExcessCost">—</span></div></div>
+            <div class="kpi-card"><span class="kpi-label">Anomalies</span><div class="kpi-value text-danger" id="repAnomalies">—</div><div class="kpi-foot"><span id="repCritWarn">—</span></div></div>
+            <div class="kpi-card highlight-card"><span class="kpi-label">Est. Savings</span><div class="kpi-value" id="repSavingsCost">—</div><div class="kpi-foot"><span class="delta-light" id="repSavingsKwh">— kWh</span></div></div>
+          </div>
+
+          <div class="grid-main-2 even">
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">30-Day Daily Consumption &amp; Wastage</h2>
+                  <p class="card-sub">Daily kWh usage with excess anomaly bars overlaid</p>
+                </div>
+              </div>
+              <div class="chart-wrap medium">
+                <canvas id="repMonthlyChart"></canvas>
+              </div>
+            </div>
+            <div class="card chart-card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Cost Breakdown by Zone</h2>
+                  <p class="card-sub">30-day estimated electricity spend per sub-meter</p>
+                </div>
+              </div>
+              <div class="chart-wrap medium">
+                <canvas id="repZoneCostChart"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="grid-main-2 even">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Top 5 Highest-Wastage Days</h2>
+                  <p class="card-sub">Days requiring operational review</p>
+                </div>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead><tr><th>Date</th><th>Actual</th><th>Expected</th><th>Excess</th><th>Est. Cost</th><th>Status</th></tr></thead>
+                  <tbody id="repWorstDaysBody"></tbody>
+                </table>
+              </div>
+            </div>
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Critical Incident Summary</h2>
+                  <p class="card-sub">Recent high-severity anomalies logged</p>
+                </div>
+              </div>
+              <div class="alert-mini-list" id="repCriticalList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- 7. SETTINGS VIEW -->
+        <section class="view" id="view-settings">
+          <div class="grid-main-2 even">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Facility &amp; Tariff Profile</h2>
+                  <p class="card-sub">Updates electricity cost calculations across the entire dashboard</p>
+                </div>
+              </div>
+              <form id="settingsFacilityForm" class="form-grid">
+                <div class="field full">
+                  <label for="setFacilityName">Facility Name</label>
+                  <input type="text" id="setFacilityName" class="input" required />
+                </div>
+                <div class="field full">
+                  <label for="setFacilityType">Building Type</label>
+                  <input type="text" id="setFacilityType" class="input" />
+                </div>
+                <div class="field">
+                  <label for="setFloorArea">Floor Area (sq. ft.)</label>
+                  <input type="number" id="setFloorArea" class="input" min="500" />
+                </div>
+                <div class="field">
+                  <label for="setBudgetKwh">Monthly Budget (kWh)</label>
+                  <input type="number" id="setBudgetKwh" class="input" min="100" />
+                </div>
+                <div class="field">
+                  <label for="setCurrency">Currency</label>
+                  <select id="setCurrency" class="select">
+                    <option value="INR">INR (₹)</option>
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label for="setTariff">Electricity Tariff (/kWh)</label>
+                  <input type="number" id="setTariff" class="input" step="0.01" min="0.01" />
+                </div>
+                <div class="field">
+                  <label for="setCo2">Grid Emission Factor (kg CO₂/kWh)</label>
+                  <input type="number" id="setCo2" class="input" step="0.01" min="0.05" />
+                </div>
+                <div class="field">
+                  <label for="setWarnPct">Warning Deviation (%)</label>
+                  <input type="number" id="setWarnPct" class="input" step="1" min="8" max="60" />
+                </div>
+                <div class="field">
+                  <label for="setCritPct">Critical Deviation (%)</label>
+                  <input type="number" id="setCritPct" class="input" step="1" min="15" max="100" />
+                </div>
+                <div class="field">
+                  <label for="setEmail">Alert Email Recipient</label>
+                  <input type="email" id="setEmail" class="input" />
+                </div>
+                <div class="field full form-actions">
+                  <button type="submit" class="btn btn-primary">Save Configuration</button>
+                  <button type="button" class="btn btn-danger-outline" id="resetDemoBtn">Reset Demo Data</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Smart Meter Integration Architecture</h2>
+                  <p class="card-sub">Ready for real-world IoT meters via pluggable <code>SmartMeterAdapter</code></p>
+                </div>
+              </div>
+              <form id="settingsMeterForm" class="form-grid">
+                <div class="field full">
+                  <label for="setMeterMode">Data Ingestion Source</label>
+                  <select id="setMeterMode" class="select">
+                    <option value="simulated">Simulated Meter (Built-in Hackathon Mode)</option>
+                    <option value="rest">HTTP/REST Smart Meter Gateway (Scaffold Ready)</option>
+                    <option value="mqtt">MQTT Broker — IoT CT Clamps / Shelly / Modbus (Scaffold Ready)</option>
+                  </select>
+                </div>
+                <div class="field full">
+                  <label for="setDeviceId">Primary Meter Device ID</label>
+                  <input type="text" id="setDeviceId" class="input" />
+                </div>
+                <div class="field full" id="restFields">
+                  <label for="setEndpointUrl">REST API Endpoint URL</label>
+                  <input type="url" id="setEndpointUrl" class="input" placeholder="https://meters.example.com/api/v1/readings" />
+                </div>
+                <div class="field full hidden" id="mqttFields">
+                  <label for="setMqttBroker">MQTT Broker URI</label>
+                  <input type="text" id="setMqttBroker" class="input" placeholder="mqtt://broker.example.com:1883" />
+                  <label for="setMqttTopic" style="margin-top:10px;display:block">MQTT Topic</label>
+                  <input type="text" id="setMqttTopic" class="input" placeholder="wattwise/building-a/power" />
+                </div>
+                <div class="field full form-actions">
+                  <button type="submit" class="btn btn-primary">Save Meter Settings</button>
+                  <button type="button" class="btn btn-secondary" id="testMeterBtn">Test Connection</button>
+                </div>
+              </form>
+              <div class="meter-test-result" id="meterTestResult">
+                <strong>Current Adapter Status:</strong>
+                <p id="meterStatusText">Checking adapter health...</p>
+              </div>
+              <div class="arch-diagram">
+                <div class="arch-node">Smart Meters / CT Clamps</div>
+                <div class="arch-arrow">&rarr;</div>
+                <div class="arch-node accent">SmartMeterAdapter</div>
+                <div class="arch-arrow">&rarr;</div>
+                <div class="arch-node">Hybrid AI Engine</div>
+                <div class="arch-arrow">&rarr;</div>
+                <div class="arch-node">WattWise UI &amp; Alerts</div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <script src="{{ url_for('static', filename='js/charts.js') }}"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
