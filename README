@@ -1,0 +1,48 @@
+# ⚡ WattWise: Building Energy Anomaly Monitor
+
+**Problem statement:** PS-CLEAN-05, Building Energy Consumption
+Anomaly Detection
+
+**Live demo:** https://wattwise-1qzm.netlify.app
+
+## Problem
+Institutions often notice electricity waste only after the bill arrives,
+without knowing when or where it happened.
+
+## Solution
+WattWise compares energy use with its usual pattern, flags unusual
+consumption and recommends actions to reduce waste.
+
+## Features
+- Dashboard with usage, baselines and unusual load alerts
+- Zone breakdown: HVAC, lighting, servers, plugs and lab
+- Alerts that can be acknowledged or resolved
+- Energy saving recommendations
+- Reports with CSV/JSON export and a print-ready view
+- CSV import and adjustable tariff and alert thresholds
+
+## Detection method
+- Median baseline by hour and weekday or weekend
+- Modified Z-score
+- Isolation Forest, using inputs that include occupancy and after-hours use
+
+## Tech stack
+TypeScript, React, Vite, Chart.js. Runs in the browser and stores data locally.
+
+## Run locally
+    npm install
+    npm run dev
+
+Then open http://localhost:3000
+
+## Using your own data
+Download the sample CSV template in the app and follow its columns.
+Imports are limited to 5,000 rows.
+
+## Limitations
+- Sample and live readings are simulated
+- Recommendations need checking on site
+- Not yet validated on confirmed equipment faults
+
+## Team
+N.Hamsini, Sai Ramya, Safiya Nasreen, Ch.Lohitha
