@@ -18,12 +18,14 @@ import {
   saveRecState,
   saveSettings,
 } from './configStore';
+import { buildSampleCsvTemplate, parseCsvReadings } from './csvImport';
 import {
   appendCustomReading,
   formatIsoLocal,
   getScenarios,
   loadReadings,
   parseIsoLocal,
+  saveReadings,
   ZONE_COLORS,
   ZONE_KEYS,
   ZONES,
@@ -1076,6 +1078,28 @@ class WattWiseEngine {
       currency: settings.currency,
       timestamp: formatIsoLocal(new Date()),
     };
+  }
+
+  importCsv(csvText: string) {
+    const summary = parseCsvReadings(csvText);
+    clearRuntimeStates();
+    this.readings = summary.readings;
+    saveReadings(this.readings);
+    this.cacheKey = '';
+    const ov = this.getOverview();
+    return {
+      importedCount: summary.importedCount,
+      skippedCount: summary.skippedCount,
+      hasZoneColumns: summary.hasZoneColumns,
+      startDate: summary.startDate,
+      endDate: summary.endDate,
+      anomalyCount: ov.kpis.anomaly_count,
+    };
+  }
+
+  downloadSampleCsv() {
+    const { filename, content } = buildSampleCsvTemplate();
+    triggerBrowserDownload(filename, content, 'text/csv;charset=utf-8');
   }
 
   resetDemo() {

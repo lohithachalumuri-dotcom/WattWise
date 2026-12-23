@@ -131,6 +131,8 @@ export default function App() {
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const toastIdRef = useRef(1);
   const injectRef = useRef<HTMLDivElement | null>(null);
+  const csvInputRef = useRef<HTMLInputElement | null>(null);
+  const [csvImportNote, setCsvImportNote] = useState<string | null>(null);
 
   // Data snapshots synced from browser-only engine
   const [overview, setOverview] = useState<OverviewResponse>(() => wattWiseEngine.getOverview());
@@ -491,11 +493,38 @@ export default function App() {
   const handleConfirmReset = () => {
     try {
       wattWiseEngine.resetDemo();
+      setCsvImportNote(null);
       setResetModalOpen(false);
       pushToast('Data Reset', 'Fresh 30-day readings restored.', 'success');
       refreshSection(section);
     } catch (err) {
       pushToast('Reset Error', err instanceof Error ? err.message : 'Reset failed', 'critical');
+    }
+  };
+
+  const handleOpenCsvPicker = () => {
+    if (csvInputRef.current) {
+      csvInputRef.current.value = '';
+      csvInputRef.current.click();
+    }
+  };
+
+  const handleCsvFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const res = wattWiseEngine.importCsv(text);
+      const skippedText = res.skippedCount > 0 ? ` (${res.skippedCount} skipped)` : '';
+      const zoneText = res.hasZoneColumns
+        ? 'using zone columns from file'
+        : 'estimated across 5 building zones';
+      const note = `Imported ${res.importedCount} readings from ${file.name}${skippedText} (${res.startDate} to ${res.endDate}), ${zoneText}. ${res.anomalyCount} unusual event(s) detected.`;
+      setCsvImportNote(note);
+      pushToast('CSV Loaded', `${res.importedCount} readings imported (${res.anomalyCount} anomalies found).`, 'success');
+      refreshSection(section);
+    } catch (err) {
+      pushToast('CSV Import Error', err instanceof Error ? err.message : 'Could not read CSV file', 'critical');
     }
   };
 
@@ -1277,6 +1306,13 @@ export default function App() {
                       <option value="Warning">Warning</option>
                       <option value="Critical">Critical</option>
                     </select>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={handleOpenCsvPicker}
+                    >
+                      Import CSV
+                    </button>
                     <button
                       type="button"
                       className="btn btn-secondary btn-sm"
@@ -2491,10 +2527,61 @@ export default function App() {
                   </div>
                 </div>
               </div>
+
+              <div className="card csv-import-card">
+                <div className="card-header">
+                  <div>
+                    <h2 className="card-title">Import CSV Meter Data</h2>
+                    <p className="card-sub">
+                      Upload a CSV spreadsheet to replace the active dataset and run anomaly detection immediately.
+                      Minimum columns: <code>Timestamp</code> (or <code>Date</code>) and <code>Total kWh</code>.
+                      Optional: <code>HVAC kWh</code>, <code>Lighting kWh</code>, <code>Servers kWh</code>,{' '}
+                      <code>Plugs kWh</code>, <code>Lab kWh</code>, <code>Temp C</code>, <code>Occupancy %</code>.
+                    </p>
+                  </div>
+                  <div className="btn-row">
+                    <button
+                      type="button"
+                      className="btn btn-secondary btn-sm"
+                      onClick={() => {
+                        wattWiseEngine.downloadSampleCsv();
+                        pushToast('Template Downloaded', 'Edit wattwise-sample-template.csv and upload it back.', 'info');
+                      }}
+                    >
+                      Download Sample CSV
+                    </button>
+                    <button
+                      type="button"
+                      className="btn btn-primary btn-sm"
+                      onClick={handleOpenCsvPicker}
+                    >
+                      Upload CSV File
+                    </button>
+                  </div>
+                </div>
+                {csvImportNote ? (
+                  <div className="csv-import-note success">{csvImportNote}</div>
+                ) : (
+                  <div className="csv-import-note">
+                    Tip: Download the sample CSV, open it in Excel or Google Sheets, change any value to create a spike,
+                    and upload it here to see charts, alerts, and savings update live.
+                  </div>
+                )}
+              </div>
             </section>
           )}
         </main>
       </div>
+
+      {/* Shared hidden file picker for CSV imports */}
+      <input
+        ref={csvInputRef}
+        type="file"
+        accept=".csv,text/csv"
+        className="hidden"
+        onChange={handleCsvFileChange}
+        aria-label="Upload CSV meter data file"
+      />
 
       {/* In-app Reset Confirmation Modal (replaces blocking window.confirm) */}
       {resetModalOpen && (

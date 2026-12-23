@@ -358,7 +358,7 @@ export function loadReadings(forceRegenerate = false): EnergyReading[] {
       const raw = localStorage.getItem(READINGS_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed) && parsed.length >= 24) {
+        if (Array.isArray(parsed) && parsed.length >= 1) {
           return parsed as EnergyReading[];
         }
       }
